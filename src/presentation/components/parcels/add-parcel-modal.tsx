@@ -22,7 +22,7 @@ import {
   type Parcel,
   type UserPreferences,
 } from '@/domain/parcel.types';
-import { formatArea } from '@/domain/area-converter';
+import { formatArea, formatSecondaryAreas } from '@/domain/area-converter';
 import { validateCadastralRef } from '@/domain/cadastre-validator';
 import {
   exportParcelsToExcelBlob,
@@ -33,8 +33,17 @@ import {
   decryptLandmapBackup,
   encryptLandmapBackup,
 } from '@/infrastructure/crypto/encrypted-backup';
+import { SegmentedTabs, type SegmentedOption } from '../ui/segmented-tabs';
+import { CropIcon } from './crop-badge';
 
 type ModalTab = 'manual' | 'ai_scan' | 'excel' | 'backup';
+
+const MODAL_TABS: readonly SegmentedOption<ModalTab>[] = [
+  { id: 'manual', label: 'Ref / Mapa', shortLabel: 'Mapa' },
+  { id: 'ai_scan', label: 'Foto IA', shortLabel: 'Foto' },
+  { id: 'excel', label: 'Excel' },
+  { id: 'backup', label: 'Copia' },
+];
 
 interface AddParcelModalProps {
   readonly isOpen: boolean;
@@ -87,18 +96,15 @@ export function AddParcelModal({
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Estado para escáner IA de recibos/escrituras
   const [extractedRefs, setExtractedRefs] = useState<string[]>([]);
   const [aiModeUsed, setAiModeUsed] = useState<string | null>(null);
 
-  // Estado para importación Excel masiva
   const [importProgress, setImportProgress] = useState<{
     done: number;
     total: number;
     failures: string[];
   } | null>(null);
 
-  // Estado para copia cifrada .landmap
   const [backupPassword, setBackupPassword] = useState('');
   const [restorePassword, setRestorePassword] = useState('');
 
@@ -259,7 +265,6 @@ export function AddParcelModal({
 
     setImportProgress({ done: 0, total, failures: [...failures] });
 
-    // Concurrencia controlada (4 peticiones simultáneas) para no saturar al Catastro
     const concurrency = 4;
     let cursor = 0;
 
@@ -327,7 +332,9 @@ export function AddParcelModal({
       const blob = new Blob([content], { type: 'application/json' });
       const dateStr = new Date().toISOString().slice(0, 10);
       downloadBlob(blob, `mis-fincas-familiar-${dateStr}.landmap`);
-      setSuccessMsg('Copia familiar cifrada (.landmap) descargada. Puedes compartirla por WhatsApp o AirDrop.');
+      setSuccessMsg(
+        'Copia familiar cifrada (.landmap) descargada. Puedes compartirla por WhatsApp o AirDrop.',
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error cifrando la copia.');
     }
@@ -354,61 +361,46 @@ export function AddParcelModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/65 p-0 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 className="text-lg font-extrabold text-slate-900">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4">
+      <div className="glass-panel callout-enter flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px]">
+        <div className="flex items-center justify-between border-b border-slate-200/80 px-5 py-4">
+          <h2 className="text-lg font-extrabold text-slate-950">
             {activeTab === 'backup' ? 'Copia familiar y exportación' : 'Añadir fincas'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200"
+            className="pressable flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 hover:bg-slate-200"
             aria-label="Cerrar ventana"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Pestañas claras */}
-        <div className="grid grid-cols-4 gap-1 border-b border-slate-200 bg-slate-50 p-2">
-          {(
-            [
-              { id: 'manual', label: 'Ref / Mapa' },
-              { id: 'ai_scan', label: 'Foto IA' },
-              { id: 'excel', label: 'Excel' },
-              { id: 'backup', label: 'Copia' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setActiveTab(tab.id);
-                setError(null);
-                setSuccessMsg(null);
-              }}
-              className={`min-h-11 rounded-xl text-xs font-extrabold transition-colors sm:text-sm ${
-                activeTab === tab.id
-                  ? 'bg-emerald-700 text-white shadow-xs'
-                  : 'text-slate-700 hover:bg-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="border-b border-slate-200/80 px-4 py-2.5">
+          <SegmentedTabs
+            options={MODAL_TABS}
+            value={activeTab}
+            onChange={(tab) => {
+              setActiveTab(tab);
+              setError(null);
+              setSuccessMsg(null);
+            }}
+            ariaLabel="Modo de añadir o exportar fincas"
+            size="sm"
+          />
         </div>
 
         <div className="overflow-y-auto p-5">
           {error && (
-            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm font-semibold text-rose-900">
+            <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-sm font-semibold text-rose-900">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
               <span>{error}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-semibold text-emerald-900">
+            <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-semibold text-emerald-900">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
               <span>{successMsg}</span>
             </div>
@@ -423,7 +415,7 @@ export function AddParcelModal({
                     onClose();
                     onStartMapPick();
                   }}
-                  className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50 px-4 text-base font-extrabold text-emerald-950 hover:bg-emerald-100"
+                  className="pressable flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50 px-4 text-base font-extrabold text-emerald-950 hover:bg-emerald-100"
                 >
                   <MousePointerClick className="h-5 w-5 text-emerald-700" />
                   <span>Lo más fácil: Tocar mi parcela en el mapa</span>
@@ -433,7 +425,7 @@ export function AddParcelModal({
               <div>
                 <label
                   htmlFor="manual-ref-input"
-                  className="block text-sm font-bold text-slate-800"
+                  className="block text-sm font-bold text-slate-900"
                 >
                   O escribe una Referencia Catastral (14 o 20 caracteres)
                 </label>
@@ -444,13 +436,13 @@ export function AddParcelModal({
                     value={refInput}
                     onChange={(e) => setRefInput(e.target.value.toUpperCase())}
                     placeholder="Ej. 15001A00100001"
-                    className="min-h-12 flex-1 rounded-xl border border-slate-300 px-3.5 font-mono text-base font-bold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                    className="min-h-12 flex-1 rounded-2xl border border-slate-300 bg-white px-3.5 font-mono text-base font-bold text-slate-950 focus:border-emerald-600 focus:outline-none"
                   />
                   <button
                     type="button"
                     disabled={loading}
                     onClick={() => void lookupReference(refInput)}
-                    className="flex min-h-12 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60"
+                    className="pressable flex min-h-12 items-center gap-1.5 rounded-2xl bg-slate-900 px-4 text-sm font-extrabold text-white hover:bg-slate-800 disabled:opacity-60"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -463,13 +455,13 @@ export function AddParcelModal({
               </div>
 
               {cadastreResult && (
-                <div className="space-y-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-bold uppercase text-emerald-800">
+                <div className="space-y-3.5 rounded-3xl border border-emerald-200 bg-emerald-50/60 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold uppercase text-emerald-800">
                         Parcela encontrada en Catastro
                       </p>
-                      <p className="font-mono text-sm font-extrabold text-slate-900">
+                      <p className="truncate font-mono text-sm font-extrabold text-slate-950">
                         {cadastreResult.cadastralRef}
                       </p>
                       <p className="text-xs font-semibold text-slate-600">
@@ -477,9 +469,16 @@ export function AddParcelModal({
                         {cadastreResult.province ? ` (${cadastreResult.province})` : ''}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-white px-3 py-2 text-right shadow-xs">
-                      <p className="text-base font-extrabold text-emerald-900">
+                    <div className="shrink-0 rounded-2xl bg-white px-3 py-2 text-right shadow-2xs">
+                      <p className="tabular-nums text-base font-extrabold text-emerald-950">
                         {formatArea(
+                          cadastreResult.areaSqm,
+                          preferences.unit,
+                          preferences.ferradoSqm,
+                        )}
+                      </p>
+                      <p className="tabular-nums text-[11px] font-semibold text-slate-500">
+                        {formatSecondaryAreas(
                           cadastreResult.areaSqm,
                           preferences.unit,
                           preferences.ferradoSqm,
@@ -491,7 +490,7 @@ export function AddParcelModal({
                   <div>
                     <label
                       htmlFor="new-parcel-name"
-                      className="block text-sm font-bold text-slate-800"
+                      className="block text-sm font-bold text-slate-900"
                     >
                       ¿Cómo llamáis a esta finca?
                     </label>
@@ -501,26 +500,26 @@ export function AddParcelModal({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ej. Leira do Río, Monte Camiño…"
-                      className="mt-1 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      className="mt-1 min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-3.5 text-base font-bold text-slate-950 focus:border-emerald-600 focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <p className="text-sm font-bold text-slate-800">¿Qué hay plantado?</p>
+                    <p className="text-sm font-bold text-slate-900">¿Qué hay plantado?</p>
                     <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                       {CROP_LIST.map((item) => (
                         <button
                           key={item.type}
                           type="button"
                           onClick={() => setCropType(item.type)}
-                          className={`flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 text-left text-xs font-bold ${
+                          className={`pressable flex min-h-11 items-center gap-2 rounded-xl border px-3 text-left text-xs font-extrabold ${
                             cropType === item.type
-                              ? 'border-slate-900 bg-slate-900 text-white'
+                              ? 'border-slate-950 bg-slate-950 text-white'
                               : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
                           }`}
                         >
-                          <span>{item.emoji}</span>
-                          <span className="truncate">{item.label}</span>
+                          <CropIcon cropType={item.type} className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{item.shortLabel}</span>
                         </button>
                       ))}
                     </div>
@@ -529,7 +528,7 @@ export function AddParcelModal({
                   <div>
                     <label
                       htmlFor="new-parcel-notes"
-                      className="block text-sm font-bold text-slate-800"
+                      className="block text-sm font-bold text-slate-900"
                     >
                       Notas opcionales
                     </label>
@@ -539,7 +538,7 @@ export function AddParcelModal({
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Acceso, lindes, año de plantación…"
-                      className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900"
+                      className="mt-1 min-h-11 w-full rounded-2xl border border-slate-300 bg-white px-3.5 text-sm text-slate-950"
                     />
                   </div>
 
@@ -547,7 +546,7 @@ export function AddParcelModal({
                     type="button"
                     disabled={loading}
                     onClick={() => void handleSaveSingle()}
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-base font-extrabold text-white hover:bg-emerald-800 disabled:opacity-60"
+                    className="pressable flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 text-base font-extrabold text-white hover:bg-emerald-800 disabled:opacity-60"
                   >
                     {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
                     <span>Guardar finca en mi dispositivo</span>
@@ -559,7 +558,7 @@ export function AddParcelModal({
 
           {activeTab === 'ai_scan' && (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-3xl border border-slate-200 bg-white/90 p-4">
                 <div className="flex items-center gap-2 text-emerald-800">
                   <Sparkles className="h-5 w-5" />
                   <p className="text-sm font-extrabold">
@@ -571,7 +570,7 @@ export function AddParcelModal({
                   caracteres sin guardar nunca el documento en servidores.
                 </p>
 
-                <label className="mt-3 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-extrabold text-white hover:bg-emerald-800">
+                <label className="pressable mt-3 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 text-sm font-extrabold text-white hover:bg-emerald-800">
                   {loading ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
@@ -590,7 +589,7 @@ export function AddParcelModal({
               </div>
 
               {extractedRefs.length > 0 && (
-                <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+                <div className="space-y-3 rounded-3xl border border-emerald-200 bg-emerald-50/60 p-4">
                   <p className="text-sm font-extrabold text-emerald-950">
                     Detectadas {extractedRefs.length} referencias{' '}
                     {aiModeUsed ? `(${aiModeUsed})` : ''}:
@@ -599,7 +598,7 @@ export function AddParcelModal({
                     {extractedRefs.map((ref) => (
                       <li
                         key={ref}
-                        className="rounded-lg bg-white px-3 py-2 font-mono text-sm font-bold text-slate-900 shadow-2xs"
+                        className="rounded-xl bg-white px-3 py-2 font-mono text-sm font-bold text-slate-900 shadow-2xs"
                       >
                         {ref}
                       </li>
@@ -609,7 +608,7 @@ export function AddParcelModal({
                     type="button"
                     disabled={loading}
                     onClick={() => void handleImportExtractedRefs()}
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-extrabold text-white hover:bg-emerald-800"
+                    className="pressable flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 text-sm font-extrabold text-white hover:bg-emerald-800"
                   >
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                     <span>Cargar todas desde el Catastro</span>
@@ -621,11 +620,11 @@ export function AddParcelModal({
 
           {activeTab === 'excel' && (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-3xl border border-slate-200 bg-white/90 p-4">
                 <div className="flex items-center gap-2 text-slate-900">
                   <FileSpreadsheet className="h-5 w-5 text-emerald-700" />
                   <p className="text-sm font-extrabold">
-                    Importar Excel antiguo (.xlsx / .csv)
+                    Importar Excel (.xlsx / .csv)
                   </p>
                 </div>
                 <p className="mt-1 text-sm text-slate-600">
@@ -634,7 +633,7 @@ export function AddParcelModal({
                   en paralelo directamente a tu dispositivo.
                 </p>
 
-                <label className="mt-3 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-extrabold text-white hover:bg-slate-800">
+                <label className="pressable mt-3 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 text-sm font-extrabold text-white hover:bg-slate-800">
                   <Upload className="h-5 w-5" />
                   <span>Seleccionar archivo .xlsx o .csv</span>
                   <input
@@ -647,10 +646,10 @@ export function AddParcelModal({
               </div>
 
               {importProgress && (
-                <div className="space-y-2 rounded-2xl border border-slate-200 p-4">
+                <div className="space-y-2 rounded-3xl border border-slate-200 bg-white/90 p-4">
                   <div className="flex justify-between text-sm font-bold text-slate-800">
                     <span>Progreso de importación</span>
-                    <span>
+                    <span className="tabular-nums">
                       {importProgress.done} / {importProgress.total}
                     </span>
                   </div>
@@ -663,7 +662,7 @@ export function AddParcelModal({
                     />
                   </div>
                   {importProgress.failures.length > 0 && (
-                    <div className="mt-2 max-h-32 overflow-y-auto rounded-xl bg-amber-50 p-2.5 text-xs text-amber-950">
+                    <div className="mt-2 max-h-32 overflow-y-auto rounded-2xl bg-amber-50 p-3 text-xs text-amber-950">
                       <p className="font-bold">Incidencias ({importProgress.failures.length}):</p>
                       <ul className="mt-1 list-disc pl-4">
                         {importProgress.failures.map((item, idx) => (
@@ -679,7 +678,7 @@ export function AddParcelModal({
 
           {activeTab === 'backup' && (
             <div className="space-y-4">
-              <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
+              <div className="space-y-3 rounded-3xl border border-emerald-200 bg-emerald-50/50 p-4">
                 <div className="flex items-center gap-2 text-emerald-950">
                   <KeyRound className="h-5 w-5 text-emerald-700" />
                   <p className="text-sm font-extrabold">
@@ -697,12 +696,12 @@ export function AddParcelModal({
                     value={backupPassword}
                     onChange={(e) => setBackupPassword(e.target.value)}
                     placeholder="Contraseña familiar (mín. 4 chars)"
-                    className="min-h-11 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                    className="min-h-11 flex-1 rounded-2xl border border-slate-300 bg-white px-3 text-sm"
                   />
                   <button
                     type="button"
                     onClick={() => void handleExportEncrypted()}
-                    className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800"
+                    className="pressable flex min-h-11 items-center gap-1.5 rounded-2xl bg-emerald-700 px-4 text-sm font-extrabold text-white hover:bg-emerald-800"
                   >
                     <Download className="h-4 w-4" />
                     <span>Exportar</span>
@@ -715,9 +714,9 @@ export function AddParcelModal({
                     value={restorePassword}
                     onChange={(e) => setRestorePassword(e.target.value)}
                     placeholder="Contraseña para abrir copia"
-                    className="min-h-11 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                    className="min-h-11 flex-1 rounded-2xl border border-slate-300 bg-white px-3 text-sm"
                   />
-                  <label className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white hover:bg-slate-800">
+                  <label className="pressable flex min-h-11 cursor-pointer items-center gap-1.5 rounded-2xl bg-slate-900 px-4 text-sm font-extrabold text-white hover:bg-slate-800">
                     <Upload className="h-4 w-4" />
                     <span>Restaurar</span>
                     <input
@@ -737,7 +736,7 @@ export function AddParcelModal({
                     const blob = exportParcelsToExcelBlob(parcels, preferences.ferradoSqm);
                     downloadBlob(blob, 'mis-fincas.xlsx');
                   }}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 hover:bg-slate-50"
+                  className="pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white text-sm font-extrabold text-slate-800 hover:bg-slate-50"
                 >
                   <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
                   <span>Exportar Excel</span>
@@ -751,7 +750,7 @@ export function AddParcelModal({
                       'mis-fincas.geojson',
                     );
                   }}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 hover:bg-slate-50"
+                  className="pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white text-sm font-extrabold text-slate-800 hover:bg-slate-50"
                 >
                   <Download className="h-4 w-4 text-emerald-700" />
                   <span>Exportar GeoJSON</span>
