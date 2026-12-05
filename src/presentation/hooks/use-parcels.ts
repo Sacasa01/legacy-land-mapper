@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  DEFAULT_USER_PREFERENCES,
+  normalizeUserPreferences,
   type CadastreParcelResponse,
   type LandCropType,
   type Parcel,
@@ -27,15 +27,22 @@ export interface CreateParcelInput {
   readonly notes?: string;
 }
 
+const UNDO_TIMEOUT_MS = 8_000;
+
 export function useParcels() {
-  const parcels = useLiveQuery(() => localParcelDb.parcels.orderBy('name').toArray(), []);
+  const parcels = useLiveQuery(() => localParcelDb.parcels.toArray(), []);
   const storedPreferences = useLiveQuery(() => localParcelDb.preferences.get('default'), []);
+  const [recentlyDeleted, setRecentlyDeleted] = useState<Parcel | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     void getStoredPreferences();
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
   }, []);
 
-  const preferences: UserPreferences = storedPreferences ?? DEFAULT_USER_PREFERENCES;
+  const preferences: UserPreferences = normalizeUserPreferences(storedPreferences);
 
   const setPreferences = useCallback(
     async (patch: Partial<Omit<UserPreferences, 'id'>>) => {
@@ -106,7 +113,29 @@ export function useParcels() {
   }, []);
 
   const deleteParcel = useCallback(async (id: string) => {
+    const existing = await localParcelDb.parcels.get(id);
     await removeParcelById(id);
+    if (existing) {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      setRecentlyDeleted(existing);
+      undoTimerRef.current = setTimeout(() => {
+        setRecentlyDeleted(null);
+      }, UNDO_TIMEOUT_MS);
+    }
+  }, []);
+
+  const undoLastDelete = useCallback(async () => {
+    if (!recentlyDeleted) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    const toRestore = recentlyDeleted;
+    setRecentlyDeleted(null);
+    await upsertParcel(toRestore);
+    return toRestore.id;
+  }, [recentlyDeleted]);
+
+  const dismissUndo = useCallback(() => {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setRecentlyDeleted(null);
   }, []);
 
   const importParcelsBulk = useCallback(
@@ -129,6 +158,9 @@ export function useParcels() {
     addPhotoToParcel,
     removePhotoFromParcel,
     deleteParcel,
+    recentlyDeleted,
+    undoLastDelete,
+    dismissUndo,
     importParcelsBulk,
   };
 }
