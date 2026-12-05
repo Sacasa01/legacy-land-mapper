@@ -438,6 +438,7 @@ export function LandMapCanvas({
         <button
           type="button"
           onClick={() => onTogglePickMode(!pickMode)}
+          aria-label={pickMode ? 'Cancelar selección en mapa' : 'Añadir tocando parcela'}
           className={`flex min-h-12 items-center gap-2 rounded-2xl border px-4 text-sm font-bold shadow-lg transition-colors ${
             pickMode
               ? 'border-amber-500 bg-amber-400 text-slate-950'

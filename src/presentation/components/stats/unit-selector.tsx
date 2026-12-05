@@ -52,7 +52,7 @@ export function UnitSelector({ preferences, onChange }: UnitSelectorProps) {
               key={option.id}
               type="button"
               onClick={() => onChange({ unit: option.id })}
-              className={`min-h-10 rounded-lg px-3 text-sm font-bold transition-colors ${
+              className={`min-h-10 rounded-lg px-2 text-xs font-bold transition-colors sm:px-3 sm:text-sm ${
                 isActive
                   ? 'bg-emerald-700 text-white shadow-sm'
                   : 'text-slate-700 hover:bg-slate-100'
@@ -68,7 +68,7 @@ export function UnitSelector({ preferences, onChange }: UnitSelectorProps) {
         <button
           type="button"
           onClick={() => setShowFerradoMenu((prev) => !prev)}
-          className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+          className="inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
           title="Ajustar tamaño del ferrado local"
         >
           <Ruler className="h-3.5 w-3.5" />

@@ -31,3 +31,10 @@
   font-size: 11px !important;
   background-color: rgba(255, 255, 255, 0.85) !important;
 }
+
+@media (max-width: 1023px) {
+  .maplibregl-ctrl-bottom-right,
+  .maplibregl-ctrl-bottom-left {
+    bottom: 84px !important;
+  }
+}
