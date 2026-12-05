@@ -115,6 +115,7 @@ Deploy directly to **Vercel** (zero database setup required):
 
 ## 📜 Version History
 
+- **`v2.1.0`**: Senior-friendly mobile-first UX redesign: GPU-clustered map layers with dynamic unit-aware bubbles (zero DOM label overlaps), Pole-of-Inaccessibility interior anchoring for narrow rural strips, 28px touch tolerance & disambiguation picker, largest-first default sorting, SVG parcel silhouettes, 1-tap GPS directions, frosted-glass panels with WCAG AAA sunlight contrast, and 8-second Undo toast on deletion.
 - **`v2.0.0`**: Full rewrite to Local-First Next.js 15 PWA with MapLibre GL JS, HTTPS Catastro INSPIRE WFS + OVC reverse coordinates, IndexedDB, AES-256-GCM encrypted family backups, Galician ferrados, and optional Document AI extraction.
 - **`v1.0-legacy-script`** *(archived git tag)*: Original Python + Pandas + Folium static HTML generator.
 

@@ -14,6 +14,27 @@ export type AreaUnit = 'ha' | 'ferrados' | 'sqm';
 
 export type BaseMapLayerId = 'pnoa_satellite' | 'ign_topo';
 
+export type ParcelSortOrder =
+  | 'area_desc'
+  | 'area_asc'
+  | 'name_asc'
+  | 'crop_group'
+  | 'distance_asc';
+
+export type MapLabelMode = 'auto' | 'always' | 'off';
+
+export type CropIconKey =
+  | 'tree_pine'
+  | 'trees'
+  | 'grape'
+  | 'sprout'
+  | 'carrot'
+  | 'wheat'
+  | 'apple'
+  | 'house'
+  | 'shrub'
+  | 'map_pin';
+
 export interface FerradoPreset {
   readonly id: string;
   readonly label: string;
@@ -24,8 +45,11 @@ export interface FerradoPreset {
 export interface CropMetadata {
   readonly type: LandCropType;
   readonly label: string;
+  readonly shortLabel: string;
+  readonly iconKey: CropIconKey;
   readonly fillColor: string;
   readonly strokeColor: string;
+  readonly softBg: string;
   readonly textColor: string;
   readonly emoji: string;
 }
@@ -74,6 +98,9 @@ export interface UserPreferences {
   readonly activeBaseLayer: BaseMapLayerId;
   readonly showCadastreOverlay: boolean;
   readonly cadastreOpacity: number;
+  readonly dimSatellite: boolean;
+  readonly labelMode: MapLabelMode;
+  readonly sortBy: ParcelSortOrder;
 }
 
 export interface CadastreParcelResponse {
@@ -92,9 +119,22 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   ferradoPresetId: 'galicia_500',
   ferradoSqm: 500,
   activeBaseLayer: 'pnoa_satellite',
-  showCadastreOverlay: true,
-  cadastreOpacity: 0.75,
+  showCadastreOverlay: false,
+  cadastreOpacity: 0.45,
+  dimSatellite: true,
+  labelMode: 'auto',
+  sortBy: 'area_desc',
 };
+
+export function normalizeUserPreferences(
+  raw?: Partial<UserPreferences> | null,
+): UserPreferences {
+  return {
+    ...DEFAULT_USER_PREFERENCES,
+    ...(raw ?? {}),
+    id: 'default',
+  };
+}
 
 export const FERRADO_PRESETS: readonly FerradoPreset[] = [
   {
@@ -127,81 +167,111 @@ export const CROP_CATALOG: Readonly<Record<LandCropType, CropMetadata>> = {
   forest_pine: {
     type: 'forest_pine',
     label: 'Pinar / Monte pino',
-    fillColor: '#15803d',
+    shortLabel: 'Pinar',
+    iconKey: 'tree_pine',
+    fillColor: '#16a34a',
     strokeColor: '#86efac',
-    textColor: '#ffffff',
+    softBg: '#dcfce7',
+    textColor: '#14532d',
     emoji: '🌲',
   },
   forest_eucalyptus: {
     type: 'forest_eucalyptus',
     label: 'Eucaliptal',
-    fillColor: '#0f766e',
+    shortLabel: 'Eucaliptal',
+    iconKey: 'trees',
+    fillColor: '#0d9488',
     strokeColor: '#5eead4',
-    textColor: '#ffffff',
+    softBg: '#ccfbf1',
+    textColor: '#134e4a',
     emoji: '🌳',
   },
   vineyard: {
     type: 'vineyard',
     label: 'Viñedo',
-    fillColor: '#7e22ce',
-    strokeColor: '#d8b4fe',
-    textColor: '#ffffff',
+    shortLabel: 'Viñedo',
+    iconKey: 'grape',
+    fillColor: '#9333ea',
+    strokeColor: '#e9d5ff',
+    softBg: '#f3e8ff',
+    textColor: '#581c87',
     emoji: '🍇',
   },
   meadow: {
     type: 'meadow',
     label: 'Prado / Pasto',
+    shortLabel: 'Prado',
+    iconKey: 'sprout',
     fillColor: '#65a30d',
-    strokeColor: '#bef264',
-    textColor: '#ffffff',
+    strokeColor: '#d9f99d',
+    softBg: '#ecfccb',
+    textColor: '#365314',
     emoji: '🌿',
   },
   orchard: {
     type: 'orchard',
     label: 'Huerta / Labradío',
+    shortLabel: 'Huerta',
+    iconKey: 'carrot',
     fillColor: '#ea580c',
-    strokeColor: '#fdba74',
-    textColor: '#ffffff',
+    strokeColor: '#fed7aa',
+    softBg: '#ffedd5',
+    textColor: '#7c2d12',
     emoji: '🥕',
   },
   grain: {
     type: 'grain',
     label: 'Cereal / Maíz',
+    shortLabel: 'Cereal',
+    iconKey: 'wheat',
     fillColor: '#ca8a04',
-    strokeColor: '#fde047',
-    textColor: '#0f172a',
+    strokeColor: '#fef08a',
+    softBg: '#fef9c3',
+    textColor: '#713f12',
     emoji: '🌾',
   },
   fruit_trees: {
     type: 'fruit_trees',
     label: 'Frutales / Castaños',
+    shortLabel: 'Frutales',
+    iconKey: 'apple',
     fillColor: '#dc2626',
-    strokeColor: '#fca5a5',
-    textColor: '#ffffff',
+    strokeColor: '#fecaca',
+    softBg: '#fee2e2',
+    textColor: '#7f1d1d',
     emoji: '🍎',
   },
   building: {
     type: 'building',
     label: 'Casa / Galpón / Urbana',
+    shortLabel: 'Urbana',
+    iconKey: 'house',
     fillColor: '#2563eb',
-    strokeColor: '#93c5fd',
-    textColor: '#ffffff',
+    strokeColor: '#bfdbfe',
+    softBg: '#dbeafe',
+    textColor: '#1e3a8a',
     emoji: '🏠',
   },
   scrubland: {
     type: 'scrubland',
-    label: 'Tojal / Monte bajo',
-    fillColor: '#92400e',
-    strokeColor: '#fcd34d',
-    textColor: '#ffffff',
+    label: 'Monte bajo / Tojal',
+    shortLabel: 'Monte bajo',
+    iconKey: 'shrub',
+    fillColor: '#b45309',
+    strokeColor: '#fde68a',
+    softBg: '#fef3c7',
+    textColor: '#78350f',
     emoji: '🍂',
   },
   other: {
     type: 'other',
     label: 'Otros / Sin definir',
+    shortLabel: 'Otros',
+    iconKey: 'map_pin',
     fillColor: '#475569',
-    strokeColor: '#cbd5e1',
-    textColor: '#ffffff',
+    strokeColor: '#e2e8f0',
+    softBg: '#f1f5f9',
+    textColor: '#1e293b',
     emoji: '📍',
   },
 };

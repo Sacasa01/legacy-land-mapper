@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import {
   DEFAULT_USER_PREFERENCES,
+  normalizeUserPreferences,
   type Parcel,
   type UserPreferences,
 } from '@/domain/parcel.types';
@@ -22,7 +23,17 @@ export const localParcelDb = new LegacyLandDatabase();
 
 export async function getStoredPreferences(): Promise<UserPreferences> {
   const existing = await localParcelDb.preferences.get('default');
-  if (existing) return existing;
+  if (existing) {
+    const normalized = normalizeUserPreferences(existing);
+    if (
+      existing.sortBy === undefined ||
+      existing.labelMode === undefined ||
+      existing.dimSatellite === undefined
+    ) {
+      await localParcelDb.preferences.put(normalized);
+    }
+    return normalized;
+  }
   await localParcelDb.preferences.put(DEFAULT_USER_PREFERENCES);
   return DEFAULT_USER_PREFERENCES;
 }
