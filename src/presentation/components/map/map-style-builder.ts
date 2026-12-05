@@ -188,6 +188,18 @@ export function buildParcelLabelOpacityExpression(
   if (labelMode === 'always') {
     return ['step', ['zoom'], 0, 14, 1];
   }
-  // En modo 'auto' cada finca aparece solo cuando el zoom supera su umbral geométrico (minLabelZoom)
-  return ['case', ['>=', ['zoom'], ['get', 'minLabelZoom']], 1, 0];
+  // MapLibre exige ['zoom'] como entrada de nivel superior en step/interpolate
+  return [
+    'step',
+    ['zoom'],
+    0,
+    15.2,
+    ['case', ['<=', ['get', 'minLabelZoom'], 15.2], 1, 0],
+    16.0,
+    ['case', ['<=', ['get', 'minLabelZoom'], 16.0], 1, 0],
+    16.8,
+    ['case', ['<=', ['get', 'minLabelZoom'], 16.8], 1, 0],
+    17.7,
+    1,
+  ];
 }

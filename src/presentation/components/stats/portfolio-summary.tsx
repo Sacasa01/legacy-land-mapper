@@ -41,7 +41,7 @@ export function PortfolioSummary({
     preferences.unit,
     preferences.ferradoSqm,
   );
-  const animatedTotal = useAnimatedNumber(numericTotal, 0.45);
+  const animatedTotal = useAnimatedNumber(numericTotal, 0.28);
 
   const formattedHeroTotal =
     preferences.unit === 'sqm'

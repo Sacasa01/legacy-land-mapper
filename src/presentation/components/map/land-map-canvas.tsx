@@ -696,7 +696,7 @@ export function LandMapCanvas({
       )}
 
       {/* Columna derecha de controles flotantes accesibles (≥48px, con etiqueta clara) */}
-      <div className="absolute right-3 top-20 z-20 flex flex-col items-end gap-2 sm:top-20 xl:top-4">
+      <div className="absolute right-3 top-20 z-20 flex flex-col items-end gap-2">
         <MapLayerSwitcher preferences={preferences} onChange={onChangePreferences} />
 
         <button
