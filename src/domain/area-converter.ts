@@ -49,6 +49,31 @@ export function convertAreaFromSqm(
   }
 }
 
+export function getUnitShortSuffix(unit: AreaUnit): string {
+  switch (unit) {
+    case 'ha':
+      return 'ha';
+    case 'ferrados':
+      return 'ferr.';
+    case 'sqm':
+      return 'm²';
+  }
+}
+
+export function getUnitFullName(unit: AreaUnit): string {
+  switch (unit) {
+    case 'ha':
+      return 'Hectáreas';
+    case 'ferrados':
+      return 'Ferrados';
+    case 'sqm':
+      return 'Metros²';
+  }
+}
+
+/**
+ * Precisión adaptativa: evita mostrar "0,00 ha" en huertas pequeñas y reduce ruido decimal en totales grandes.
+ */
 export function formatArea(
   sqm: number,
   unit: AreaUnit,
@@ -57,19 +82,34 @@ export function formatArea(
   const value = convertAreaFromSqm(sqm, unit, ferradoSqm);
 
   switch (unit) {
-    case 'ha':
+    case 'ha': {
+      const decimals = value > 0 && value < 1 ? 3 : 2;
       return `${value.toLocaleString('es-ES', {
         minimumFractionDigits: 2,
-        maximumFractionDigits: 3,
+        maximumFractionDigits: decimals,
       })} ha`;
-    case 'ferrados':
+    }
+    case 'ferrados': {
+      const decimals = value >= 100 ? 1 : 2;
       return `${value.toLocaleString('es-ES', {
         minimumFractionDigits: 1,
-        maximumFractionDigits: 2,
+        maximumFractionDigits: decimals,
       })} ferr.`;
+    }
     case 'sqm':
       return `${Math.round(value).toLocaleString('es-ES')} m²`;
   }
+}
+
+export function formatSecondaryAreas(
+  sqm: number,
+  activeUnit: AreaUnit,
+  ferradoSqm = DEFAULT_FERRADO_SQM,
+): string {
+  const otherUnits: AreaUnit[] = (['ferrados', 'ha', 'sqm'] as const).filter(
+    (u) => u !== activeUnit,
+  );
+  return otherUnits.map((u) => formatArea(sqm, u, ferradoSqm)).join(' · ');
 }
 
 export function getAllFormattedAreas(
