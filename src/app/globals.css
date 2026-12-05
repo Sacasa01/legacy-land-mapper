@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-size: 16px;
+    background-color: #0f172a;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+}
+
+/* Alto contraste para controles de MapLibre en exteriores */
+.maplibregl-ctrl-group {
+  border-radius: 0.75rem !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28) !important;
+  overflow: hidden;
+}
+
+.maplibregl-ctrl-group button {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 11px !important;
+  background-color: rgba(255, 255, 255, 0.85) !important;
+}

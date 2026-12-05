@@ -1,0 +1,26 @@
+{
+  "name": "Legacy Land Mapper — Mis Fincas",
+  "short_name": "Mis Fincas",
+  "description": "Mapa privado Local-First de parcelas catastrales de España con ortofoto PNOA, ferrados y copia familiar cifrada.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#15803d",
+  "lang": "es-ES",
+  "categories": ["navigation", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
