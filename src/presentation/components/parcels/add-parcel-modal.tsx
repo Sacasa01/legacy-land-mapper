@@ -719,9 +719,9 @@ export function AddParcelModal({
                   <label className="pressable flex min-h-11 cursor-pointer items-center gap-1.5 rounded-2xl bg-slate-900 px-4 text-sm font-extrabold text-white hover:bg-slate-800">
                     <Upload className="h-4 w-4" />
                     <span>Restaurar</span>
+                    {/* Sin atributo accept para que Archivos de iOS/iPadOS permita seleccionar .landmap */}
                     <input
                       type="file"
-                      accept=".landmap,.json"
                       onChange={handleImportEncrypted}
                       className="hidden"
                     />

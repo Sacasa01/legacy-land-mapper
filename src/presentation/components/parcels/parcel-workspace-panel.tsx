@@ -186,6 +186,20 @@ export function ParcelWorkspacePanel({
                 </p>
               </div>
             </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenAddModal('backup')}
+              className="pressable flex min-h-14 w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-slate-900 hover:bg-slate-50"
+            >
+              <Shield className="h-5 w-5 shrink-0 text-emerald-700" />
+              <div>
+                <p className="text-sm font-extrabold">Restaurar copia familiar (.landmap)</p>
+                <p className="text-xs font-medium text-slate-500">
+                  Carga el archivo cifrado que te han enviado
+                </p>
+              </div>
+            </button>
           </div>
         </div>
       ) : (
