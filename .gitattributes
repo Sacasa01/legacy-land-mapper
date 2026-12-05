@@ -1,0 +1,6 @@
+# Enforce clean GitHub Linguist language detection (TypeScript)
+*.html linguist-vendored
+*.json linguist-generated
+pnpm-lock.yaml linguist-generated
+*.svg linguist-generated
+*.webmanifest linguist-generated
